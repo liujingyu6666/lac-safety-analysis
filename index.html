@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小鹏汇天“陆地航母”（LAC / X3-F）全方位系统安全分析 | 飞行汽车技术基础</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #dce3ec;
+      --navy: #0f294a;
+      --primary: #1d4ed8;
+      --primary-soft: rgba(29, 78, 216, 0.08);
+      --danger: #b91c1c;
+      --danger-soft: rgba(185, 28, 28, 0.09);
+      --warning: #b45309;
+      --warning-soft: rgba(180, 83, 9, 0.10);
+      --success: #047857;
+      --success-soft: rgba(4, 120, 87, 0.10);
+      --sidebar-w: 276px;
+      --topbar-h: 56px;
+      --shadow: 0 2px 14px rgba(15, 23, 42, 0.05);
+      --svg-bg: #f8fafc;
+      --svg-card: #ffffff;
+      --svg-stroke: #cbd5e1;
+      --svg-text: #0f172a;
+      --svg-muted: #475569;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #283548;
+      --navy: #0a192f;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96, 165, 250, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --warning: #fbbf24;
+      --warning-soft: rgba(251, 191, 36, 0.14);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.14);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      --svg-bg: #0f172a;
+      --svg-card: #1e293b;
+      --svg-stroke: #334155;
+      --svg-text: #f1f5f9;
+      --svg-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 15.5px; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.78;
+    }
+
+    /* Progress Bar */
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #2563eb, #0ea5e9, #10b981);
+      z-index: 1200;
+    }
+
+    /* Top Academic Lab Navbar (matching reference site) */
+    header.topbar {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--topbar-h);
+      background: var(--navy); color: #f8fafc;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; z-index: 1000;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.94rem;
+      letter-spacing: 0.02em;
+    }
+    .brand-tag {
+      background: rgba(56, 189, 248, 0.2); color: #7dd3fc;
+      padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700;
+    }
+    .top-links { display: flex; align-items: center; gap: 18px; }
+    .top-links a {
+      color: #cbd5e1; text-decoration: none; font-size: 0.83rem; font-weight: 500;
+      transition: color 0.15s;
+    }
+    .top-links a:hover { color: #ffffff; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .top-btn {
+      background: rgba(255,255,255,0.1); color: #f8fafc; border: 1px solid rgba(255,255,255,0.18);
+      padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; font-weight: 600;
+    }
+    .top-btn:hover { background: rgba(255,255,255,0.2); }
+    .mobile-menu-btn { display: none; }
+
+    /* Layout Container */
+    .layout {
+      display: flex;
+      padding-top: var(--topbar-h);
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* Left Sticky TOC Sidebar */
+    aside.sidebar {
+      position: sticky; top: var(--topbar-h);
+      width: var(--sidebar-w); height: calc(100vh - var(--topbar-h));
+      background: var(--surface); border-right: 1px solid var(--border);
+      overflow-y: auto; padding: 18px 12px 24px; flex-shrink: 0;
+    }
+    .toc-title {
+      font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--text-muted);
+      padding: 0 10px 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
+    }
+    .toc-nav a {
+      display: flex; align-items: baseline; gap: 8px;
+      padding: 7px 10px; margin-bottom: 2px; border-radius: 6px;
+      font-size: 0.82rem; color: var(--text-muted); text-decoration: none;
+      line-height: 1.4; transition: all 0.15s;
+    }
+    .toc-nav a:hover { background: var(--surface-alt); color: var(--text); }
+    .toc-nav a.active {
+      background: var(--primary-soft); color: var(--primary); font-weight: 700;
+      border-left: 3px solid var(--primary); padding-left: 7px;
+    }
+    .toc-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem; opacity: 0.8; min-width: 20px;
+    }
+
+    /* Main Content Area */
+    main.content {
+      flex: 1; min-width: 0;
+      padding: 32px 44px 72px;
+      max-width: 1060px;
+    }
+
+    /* Hero / Title Card */
+    .hero {
+      background: var(--surface); border: 1px solid var(--border);
+      border-top: 4px solid var(--navy); border-radius: 12px;
+      padding: 34px 38px; margin-bottom: 26px; box-shadow: var(--shadow);
+    }
+    .hero-kicker {
+      font-size: 0.78rem; font-weight: 700; color: var(--primary);
+      letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: 1.92rem; line-height: 1.32; font-weight: 800; margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+    .hero-en {
+      font-size: 1.02rem; color: var(--text-muted); font-weight: 500;
+      margin-bottom: 18px; font-style: italic;
+    }
+    .hero-thesis {
+      font-size: 0.98rem; border-left: 4px solid var(--primary);
+      background: var(--surface-alt); padding: 14px 18px; border-radius: 0 8px 8px 0;
+      margin-bottom: 20px;
+    }
+    .meta-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px; padding-top: 16px; border-top: 1px solid var(--border);
+      font-size: 0.83rem;
+    }
+    .meta-cell { background: var(--surface-alt); padding: 9px 12px; border-radius: 6px; }
+    .meta-k { display: block; font-size: 0.71rem; color: var(--text-muted); text-transform: uppercase; }
+    .editable { color: var(--primary); font-weight: 700; border-bottom: 1px dashed var(--primary); outline: none; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0 8px;
+    }
+    .kpi-card {
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px;
+    }
+    .kpi-val { font-size: 1.35rem; font-weight: 800; color: var(--primary); line-height: 1.2; }
+    .kpi-lbl { font-size: 0.76rem; color: var(--text-muted); margin-top: 4px; }
+
+    /* Sections */
+    section.chapter {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 30px 36px; margin-bottom: 24px;
+      box-shadow: var(--shadow); scroll-margin-top: 72px;
+    }
+    .ch-head {
+      border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 18px;
+    }
+    .ch-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem; font-weight: 700; color: var(--primary);
+      background: var(--primary-soft); padding: 2px 8px; border-radius: 4px;
+      display: inline-block; margin-bottom: 6px;
+    }
+    .ch-head h2 { font-size: 1.4rem; font-weight: 800; line-height: 1.3; }
+    .ch-sub-en { font-size: 0.86rem; color: var(--text-muted); margin-top: 2px; }
+
+    section.chapter h3 {
+      font-size: 1.05rem; font-weight: 700; margin: 22px 0 10px;
+      padding-left: 10px; border-left: 3.5px solid var(--primary);
+    }
+    section.chapter p { margin-bottom: 12px; text-align: justify; }
+    section.chapter ul, section.chapter ol { margin: 8px 0 14px 22px; }
+    section.chapter li { margin-bottom: 6px; }
+
+    /* Callouts & Evidence Boxes */
+    .callout {
+      padding: 14px 18px; border-radius: 8px; margin: 16px 0;
+      border-left: 4px solid var(--primary); background: var(--primary-soft); font-size: 0.92rem;
+    }
+    .callout-danger { border-left-color: var(--danger); background: var(--danger-soft); }
+    .callout-warn { border-left-color: var(--warning); background: var(--warning-soft); }
+    .callout-ok { border-left-color: var(--success); background: var(--success-soft); }
+
+    /* Formulas */
+    .formula {
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px 18px; margin: 14px 0;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 1.02rem; text-align: center; overflow-x: auto;
+    }
+    .formula small {
+      display: block; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      font-size: 0.78rem; color: var(--text-muted); margin-top: 6px; text-align: left;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto; margin: 16px 0 18px;
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--surface-alt); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--primary-soft); }
+
+    /* Badges */
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; white-space: nowrap;
+    }
+    .b-cat { background: var(--danger-soft); color: var(--danger); }
+    .b-haz { background: var(--warning-soft); color: var(--warning); }
+    .b-maj { background: var(--primary-soft); color: var(--primary); }
+    .b-ok  { background: var(--success-soft); color: var(--success); }
+
+    /* Figures & Charts */
+    .figure-box {
+      background: var(--svg-bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px; margin: 18px 0;
+    }
+    .figure-box svg { width: 100%; height: auto; display: block; }
+    .fig-cap {
+      font-size: 0.8rem; color: var(--text-muted); text-align: center;
+      margin-top: 10px; line-height: 1.5;
+    }
+    .chart-box {
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px; margin: 18px 0; height: 350px; position: relative;
+    }
+
+    /* Two Column Cards */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+    .card {
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 8px; padding: 15px;
+    }
+    .card h4 { font-size: 0.94rem; color: var(--primary); margin-bottom: 8px; }
+
+    /* References */
+    .ref-list { font-size: 0.84rem; color: var(--text-muted); }
+    .ref-list li { margin-bottom: 8px; }
+
+    footer.doc-footer {
+      text-align: center; font-size: 0.8rem; color: var(--text-muted);
+      padding: 20px 0 10px; border-top: 1px solid var(--border);
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .top-links { display: none; }
+      .mobile-menu-btn { display: inline-block; }
+      aside.sidebar {
+        position: fixed; left: 0; top: var(--topbar-h); z-index: 950;
+        transform: translateX(-100%); transition: transform 0.22s ease;
+      }
+      aside.sidebar.open { transform: translateX(0); box-shadow: 0 0 32px rgba(0,0,0,0.3); }
+      main.content { padding: 20px 16px 48px; }
+      .hero, section.chapter { padding: 22px 18px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    /* Print / PDF Rules (Produces 16–20+ clean A4 pages) */
+    @media print {
+      #progress-bar, header.topbar, aside.sidebar { display: none !important; }
+      .layout { display: block; padding-top: 0; max-width: 100%; }
+      main.content { padding: 0; max-width: 100%; }
+      body { background: #ffffff; color: #000000; font-size: 11pt; }
+      .hero, section.chapter {
+        box-shadow: none; border: 1px solid #cbd5e1;
+        break-before: page; page-break-before: always;
+        margin-bottom: 0; padding: 20px 24px;
+      }
+      .hero { break-before: auto; page-break-before: auto; }
+      .figure-box, .chart-box, .card, .callout, .formula { break-inside: avoid; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div id="progress-bar"></div>
+
+  <!-- Top Academic Navigation Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <button class="top-btn mobile-menu-btn" id="mobileMenuBtn">☰ 目录</button>
+      <span class="brand-tag">作业 02</span>
+      <span>飞行汽车技术基础 · 系统安全深度分析</span>
+    </div>
+    <nav class="top-links">
+      <a href="#exec">执行摘要</a>
+      <a href="#ch1">方法与证据</a>
+      <a href="#ch4">FHA/HARA</a>
+      <a href="#ch5">FTA/DFMEA</a>
+      <a href="#ch7">STPA/SOTIF</a>
+      <a href="#ch9">高压与适航</a>
+      <a href="#ch12">参考文献</a>
+    </nav>
+    <div class="top-actions">
+      <button class="top-btn" id="themeBtn">🌙 深色</button>
+      <button class="top-btn" onclick="window.print()">🖨️ 打印/PDF</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Left Sidebar Directory -->
+    <aside class="sidebar" id="sidebar">
+      <div class="toc-title">报告目录 · Contents</div>
+      <nav class="toc-nav" id="tocNav">
+        <a href="#exec"><span class="toc-num">00</span>执行摘要 Executive Summary</a>
+        <a href="#ch1"><span class="toc-num">01</span>研究设计与证据边界</a>
+        <a href="#ch2"><span class="toc-num">02</span>系统边界与跨域 ODD 定义</a>
+        <a href="#ch3"><span class="toc-num">03</span>跨域安全标准与法规真空带</a>
+        <a href="#ch4"><span class="toc-num">04</span>功能危害分析（FHA / HARA）</a>
+        <a href="#ch5"><span class="toc-num">05</span>定量故障树分析（FTA）与 CCF</a>
+        <a href="#ch6"><span class="toc-num">06</span>关键子系统 DFMEA 分析</a>
+        <a href="#ch7"><span class="toc-num">07</span>系统理论过程分析（STPA）</a>
+        <a href="#ch8"><span class="toc-num">08</span>预期功能安全（SOTIF）与 HMI</a>
+        <a href="#ch9"><span class="toc-num">09</span>800V 电池热安全与高压对接</a>
+        <a href="#ch10"><span class="toc-num">10</span>信息安全（TARA）与 HIRF/雷电</a>
+        <a href="#ch11"><span class="toc-num">11</span>CAAC 适航审定与验证矩阵</a>
+        <a href="#ch12"><span class="toc-num">12</span>综合结论、改进路线与参考文献</a>
+      </nav>
+    </aside>
+
+    <!-- Main Report Body -->
+    <main class="content">
+      <!-- Cover Hero -->
+      <div class="hero">
+        <div class="hero-kicker">Fundamentals of Flying Vehicle Technology · Assignment 02 | 课程作业-2</div>
+        <h1>小鹏汇天“陆地航母”（LAC / X3-F）：全方位系统安全工程深度分析</h1>
+        <div class="hero-en">Comprehensive System Safety Analysis of XPENG AEROHT "Land Aircraft Carrier": Cross-Domain Hazards, Quantitative FTA, STPA, SOTIF, and Airworthiness Boundary</div>
+
+        <div class="hero-thesis">
+          <strong>核心研究论断：</strong>分体式“陆地航母”通过物理剥离三轴六轮母舰与纯电六旋翼飞行体（X3-F），有效消解了一体式飞行汽车在“道路碰撞刚度”与“航空极致减重”之间的经典矛盾；但从系统安全工程视角看，这种架构同时创造了一个汽车标准（ISO 26262）与航空标准（SAE ARP4761A）均未完整覆盖的<strong>第三高危域——“陆空全自动机电/高压分合过渡域”</strong>。公开演示视频可以佐证单次受控分合与悬停能力，但绝不能替代灾难性失效概率（≤ 10<sup>-7</sup>~10<sup>-9</sup>/FH）、共因故障隔离与长期服役疲劳寿命的适航级证据链。
+        </div>
+
+        <div class="meta-bar">
+          <div class="meta-cell">
+            <span class="meta-k">研究对象 Object</span>
+            <strong>小鹏汇天“陆地航母”</strong>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-k">作者 Author</span>
+            <span class="editable" id="authorField" contenteditable="true">刘静雨15230421</span>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-k">日期</span>
+            <strong>2026-11-26</strong>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-k">报告版本 Version</span>
+            <strong>v1.0 </strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 00 Executive Summary -->
+      <section class="chapter" id="exec">
+        <div class="ch-head">
+          <span class="ch-num">00 · EXECUTIVE SUMMARY</span>
+          <h2>执行摘要：分体式飞行汽车的安全红利与新增风险边界</h2>
+          <div class="ch-sub-en">Executive Summary: Safety Dividends of Decoupling and Newly Emergent Interface Hazards</div>
+        </div>
+
+        <p>
+          本报告在第一次作业对小鹏汇天“陆地航母”（Land Aircraft Carrier, LAC）开展总体技术与市场调研的基础上，严格遵循系统安全工程全生命周期方法，整合航空领域的 <strong>SAE ARP4761A / ARP4754B / EASA SC-VTOL / CAAC 适航专用条件</strong> 与汽车领域的 <strong>ISO 26262 / ISO 21448（SOTIF）/ ISO/SAE 21434</strong>，对其陆行母舰、全自动分合机构、X3-F 六旋翼飞行体及 800V 车-机高压补能系统开展全维度深度安全分析。
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-val">10<sup>-9</sup> / FH</div>
+            <div class="kpi-label">灾难性失效适航安全目标（增强类基准）</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">3 大运行域</div>
+            <div class="kpi-label">陆行域 / 分合过渡域 / 低空飞行域</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">5 类分析工具</div>
+            <div class="kpi-label">FHA·HARA / FTA / DFMEA / STPA / TARA</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">10 项顶层危害</div>
+            <div class="kpi-label">覆盖空中失控、热失控、卡滞与模式混淆</div>
+          </div>
+        </div>
+
+        <ul>
+          <li><strong>安全判断必须分层（演示可行 ≠ 适航安全）：</strong>目前小鹏汇天已在珠海航展及试飞基地公开展示了自动分离、单杆载人悬停与对角双发失效迫降等能力，证明了<strong>“概念与原型机层面的安全可行性”</strong>；但在未公开完整符合性验证报告（TC 审定闭环）前，其<strong>“全寿命周期量产一致性与极端环境鲁棒性”</strong>仍处于待验证状态。</li>
+          <li><strong>三大核心安全薄弱点被精准识别：</strong>① <strong>共因失效（CCF）</strong>：三余度飞控与六旋翼冗余在遭遇共源软件缺陷、共母线电压骤降或强电磁干扰（HIRF）时，理论失效率会从 10<sup>-11</sup> 劣化至 10<sup>-6</sup> 量级；② <strong>全自动分合与机械锁止接口</strong>：野外非平整路面下的 8 自由度托举对接与 6 机臂电动折叠锁紧，构成了传统 eVTOL 与汽车均不存在的新型机电耦合风险源；③ <strong>800V 车-机高压快充与热失控传播</strong>：母舰后备舱密闭空间内进行大功率直流快充，一旦飞行体航空电芯发生热失控，极易引燃母舰整车并阻断乘员逃生通道。</li>
+          <li><strong>单杆简化操纵引发的新型 SOTIF 与人因风险：</strong>将传统直升机四通道操纵简化为“单杆速度指令 + 自动悬停”虽极大降低了学习门槛，但也放大了非专业飞手的<strong>自动化过度信任（Over-trust）</strong>与<strong>降级接管模式混淆（Mode Confusion）</strong>风险，必须通过强包线保护与不可越权电子围栏进行硬约束。</li>
+        </ul>
+
+        <div class="callout callout-warn">
+          <strong>审慎性声明（对标课程证据规范）：</strong>本报告所有定量失效率（λ）、RPN 评分与最小割集计算均基于公开披露的系统构型、航空/汽车行业可靠性基准数据库（如 MIL-HDBK-217F、NPRD、EASA SC-VTOL 指导材料）建立的数量级工程评估模型，旨在揭示架构层面的薄弱环节，<strong>不代表企业内部未公开的实测适航数据</strong>。
+        </div>
+      </section>
+
+      <!-- 01 Research Design & Evidence Boundary -->
+      <section class="chapter" id="ch1">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 01</span>
+          <h2>研究设计与证据边界</h2>
+          <div class="ch-sub-en">Research Design, Evidence Grading Protocol, and Analytical Scope</div>
+        </div>
+
+        <p>
+          针对尚处于型号合格证（TC）审定与预量产阶段的创新飞行汽车，公开技术资料存在高度不对称性：营销视频与发布会演示往往聚焦于正常运行工况（Nominal Operation），而极少披露失效模式、环境试验边界（如结冰、强侧风、砂石路面坡度）及故障注入测试结果。因此，本报告借鉴“工程证据综述”范式，严格区分<strong>可观察事实、标准合规要求与工程推演结论</strong>，确保每一项安全判断都具备可审计的证据锚点。
+        </p>
+
+        <h3>1.1 证据来源分级规则（Evidence Grading Hierarchy）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>证据等级</th><th>来源类别</th><th>代表性材料</th><th>可证明的结论边界</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge b-ok">Tier 1 · 强制基准</span></td>
+                <td>监管法规与权威技术标准</td>
+                <td>CAAC CCAR-21/专用条件、EASA SC-VTOL、SAE ARP4761A/4754B、ISO 26262/21448/21434、RTCA DO-178C/311A</td>
+                <td>定义强制安全目标、故障概率上限、冗余设计与验证方法要求</td>
+              </tr>
+              <tr>
+                <td><span class="badge b-maj">Tier 2 · 机理支撑</span></td>
+                <td>同行评审学术文献与可靠性手册</td>
+                <td>多旋翼容错控制（INDI）、锂电池热失控机理、STPA/SOTIF 综述、NPRD/FIDES 失效率基线</td>
+                <td>解释失效物理机理、控制分配极限与定量可靠性建模参数范围</td>
+              </tr>
+              <tr>
+                <td><span class="badge b-haz">Tier 3 · 一手声明</span></td>
+                <td>企业官方披露与公开飞行演示</td>
+                <td>小鹏汇天技术发布会、珠海航展公开分合/飞行实录、TC 受理公告</td>
+                <td>仅证明企业宣称的构型特征与特定良好气象下的单次演示可行性</td>
+              </tr>
+              <tr>
+                <td><span class="badge b-cat">Tier 4 · 排除对象</span></td>
+                <td>非验证自媒体与概念渲染</td>
+                <td>无出处的续航/安全承诺、粉丝渲染视频、未经证实的碰撞/坠机传闻</td>
+                <td><strong>严格排除</strong>，不纳入任何安全评估与定量计算输入</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>1.2 系统安全分析工具链组合逻辑</h3>
+        <p>
+          单一安全分析方法无法覆盖“机械—电气—软件—人因—环境”高度耦合的分体式飞行汽车。本报告采用<strong>自顶向下与自底向上互补、传统可靠性与系统控制论结合</strong>的多层安全分析框架：先通过 <strong>FHA / HARA</strong> 识别全任务剖面危害并分配安全目标（ASIL / DAL）；再以 <strong>定量 FTA</strong> 检验冗余架构与共因失效敏感性，以 <strong>DFMEA</strong> 细化至核心硬件组件；随后引入 <strong>STPA</strong> 与 <strong>ISO 21448（SOTIF）</strong> 捕捉“无硬件故障但系统仍发生危险”的软件交互、环境触发与人因失误场景；最后落脚于 <strong>800V 热电安全、TARA 信息安全及 CAAC 适航验证矩阵</strong>。
+        </p>
+      </section>
+
+      <!-- 02 System Boundary & Cross-Domain ODD -->
+      <section class="chapter" id="ch2">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 02</span>
+          <h2>系统边界、任务剖面与跨域运行设计域（ODD）</h2>
+          <div class="ch-sub-en">System Architecture Boundary, Mission Profile, and Multi-Domain Operational Design Domain</div>
+        </div>
+
+        <p>
+          界定清晰的系统边界（Item Definition）是一切安全分析的前提。“陆地航母”在物理上包含两个独立受管实体——<strong>陆行母舰（M）</strong>与<strong>飞行体 X3-F（A）</strong>，但在运行中存在三种截然不同的系统构型状态：<strong>合体陆行态（M+A 锁紧）</strong>、<strong>机电分合过渡态（M↔A 交互）</strong>以及<strong>独立低空飞行态（A 空中 + M 地面保障）</strong>。其中，状态转换阶段涉及高能机械运动（650 kg 级飞行体抬升/滑移）、800V 直流高压自动插拔与机臂展开锁止，是传统单一载运工具所不具备的高风险界面。
+        </p>
+
+        <!-- SVG 1: Cross-Domain Architecture & 3-Phase Mission Profile -->
+        <div class="figure-box">
+          <!-- 注：如需在 GitHub 仓库中叠加官方实车高清照片，可将下载的图片放入 images/ 目录并取消下方注释：
+               <img src="./images/lac-overview.jpg" alt="小鹏汇天陆地航母实车图（来源：小鹏汇天官网）" style="width:100%;border-radius:8px;margin-bottom:14px;" /> -->
+          <svg viewBox="0 0 940 320" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrNavy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+              </marker>
+              <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+              </marker>
+            </defs>
+            <rect width="940" height="320" rx="10" fill="var(--svg-bg)" />
+            <text x="470" y="26" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--svg-text)">图 2-1：“陆地航母”三阶段任务剖面与跨域安全边界示意图</text>
+
+            <!-- Phase 1: Ground ODD -->
+            <rect x="24" y="50" width="270" height="236" rx="10" fill="var(--svg-card)" stroke="#1d4ed8" stroke-width="2" />
+            <rect x="24" y="50" width="270" height="34" rx="10" fill="#1d4ed8" />
+            <text x="159" y="72" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">域 1：合体陆行域（Ground ODD）</text>
+            <text x="40" y="106" font-size="11.5" font-weight="700" fill="var(--svg-text)">受控对象：6×6 增程母舰 + 舱内锁定飞行体</text>
+            <text x="40" y="128" font-size="11" fill="var(--svg-muted)">• 法规体系：GB 道路车辆 / ISO 26262</text>
+            <text x="40" y="146" font-size="11" fill="var(--svg-muted)">• 典型速度：0 ~ 160 km/h（铺装/越野）</text>
+            <text x="40" y="164" font-size="11" fill="var(--svg-muted)">• 隐藏耦合：行进中 800V 车-机直流快充</text>
+            <rect x="38" y="182" width="242" height="88" rx="6" fill="rgba(29,78,216,0.08)" stroke="#93c5fd" />
+            <text x="48" y="202" font-size="11" font-weight="700" fill="#1d4ed8">关键安全关注点：</text>
+            <text x="48" y="220" font-size="10.5" fill="var(--svg-text)">1. 后部追尾/翻滚碰撞对飞行体电池的挤压</text>
+            <text x="48" y="238" font-size="10.5" fill="var(--svg-text)">2. 越野剧烈颠簸诱发碳纤维机身微裂纹累积</text>
+            <text x="48" y="256" font-size="10.5" fill="var(--svg-text)">3. 密闭后舱充电热失控向乘员舱蔓延</text>
+
+            <!-- Arrow 1->2 -->
+            <line x1="296" y1="168" x2="332" y2="168" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrNavy)" />
+
+            <!-- Phase 2: Transition / Docking ODD (Critical Interface) -->
+            <rect x="336" y="50" width="268" height="236" rx="10" fill="var(--svg-card)" stroke="#dc2626" stroke-width="2.4" />
+            <rect x="336" y="50" width="268" height="34" rx="10" fill="#b91c1c" />
+            <text x="470" y="72" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">域 2：自动分合过渡域（高危界面）</text>
+            <text x="352" y="106" font-size="11.5" font-weight="700" fill="#b91c1c">受控对象：8自由度滑轨 + 悬架调平 + 折臂</text>
+            <text x="352" y="128" font-size="11" fill="var(--svg-muted)">• 法规状态：汽车与航空标准交界真空带</text>
+            <text x="352" y="146" font-size="11" fill="var(--svg-muted)">• 持续时间：≤ 5 min（分离 / 回收闭环）</text>
+            <text x="352" y="164" font-size="11" fill="var(--svg-muted)">• 交互接口：UWB/视觉对准 + 高压快插</text>
+            <rect x="350" y="182" width="240" height="88" rx="6" fill="rgba(185,28,28,0.08)" stroke="#fca5a5" />
+            <text x="360" y="202" font-size="11" font-weight="700" fill="#b91c1c">新增特异安全风险：</text>
+            <text x="360" y="220" font-size="10.5" fill="var(--svg-text)">1. 非平整坡地托举倾覆或人员挤压伤害</text>
+            <text x="360" y="238" font-size="10.5" fill="var(--svg-text)">2. 高压带载插拔拉弧、泥水入侵绝缘失效</text>
+            <text x="360" y="256" font-size="10.5" fill="var(--svg-text)">3. 机臂展开假锁止（未到位却误报锁紧）</text>
+
+            <!-- Arrow 2->3 -->
+            <line x1="606" y1="168" x2="642" y2="168" stroke="#dc2626" stroke-width="2.5" marker-end="url(#arrRed)" />
+
+            <!-- Phase 3: Flight ODD -->
+            <rect x="646" y="50" width="270" height="236" rx="10" fill="var(--svg-card)" stroke="#047857" stroke-width="2" />
+            <rect x="646" y="50" width="270" height="34" rx="10" fill="#047857" />
+            <text x="781" y="72" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">域 3：低空飞行域（Flight ODD）</text>
+            <text x="662" y="106" font-size="11.5" font-weight="700" fill="var(--svg-text)">受控对象：X3-F 双座六旋翼纯电航空器</text>
+            <text x="662" y="128" font-size="11" fill="var(--svg-muted)">• 法规体系：CAAC 专用条件 / ARP4761A</text>
+            <text x="662" y="146" font-size="11" fill="var(--svg-muted)">• 典型包线：真高 ≤ 300 m，昼间目视 VFR</text>
+            <text x="662" y="164" font-size="11" fill="var(--svg-muted)">• 操纵方式：单杆手动 + 全自主航线</text>
+            <rect x="660" y="182" width="242" height="88" rx="6" fill="rgba(4,120,87,0.08)" stroke="#6ee7b7" />
+            <text x="670" y="202" font-size="11" font-weight="700" fill="#047857">关键安全关注点：</text>
+            <text x="670" y="220" font-size="10.5" fill="var(--svg-text)">1. 对角双发失效重构与三余度飞控 CCF</text>
+            <text x="670" y="238" font-size="10.5" fill="var(--svg-text)">2. 低空阵风切变、涡环状态与避障漏检</text>
+            <text x="670" y="256" font-size="10.5" fill="var(--svg-text)">3. 5C+ 高倍率放电热失控与低空迫降生还</text>
+          </svg>
+          <div class="fig-cap">图 2-1：“陆地航母”跨域系统边界、三阶段任务剖面与接口高危区识别</div>
+        </div>
+
+        <h3>2.1 跨域运行设计域（ODD）量化边界定义</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ODD 约束维度</th><th>合体陆行域（母舰）</th><th>自动分合过渡域（接口）</th><th>低空飞行域（X3-F）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>地理与场地条件</strong></td><td>铺装道路、非铺装越野路、国标地库（限高 ≥ 2.2 m）</td><td>净空直径 ≥ 12 m，地面坡度 ≤ 5°，承载硬度防沉陷</td><td>核准低空空域、飞行营地、无高压线/禁飞区净空</td></tr>
+              <tr><td><strong>气象与风场限制</strong></td><td>常规全天候（暴雨/积雪降速行驶）</td><td>阵风 ≤ 8 m/s（防止机臂展开受风偏载与倾覆）</td><td>持续风 ≤ 10.8 m/s（6 级以下），昼间 VFR，无结冰/雷暴</td></tr>
+              <tr><td><strong>环境温度范围</strong></td><td>-30 °C ~ +50 °C（带电池自加热与液冷）</td><td>-10 °C ~ +45 °C（保证液压/伺服阻尼与视觉传感器精度）</td><td>-10 °C ~ +45 °C（高温降额防电芯过温，低温防内阻激增）</td></tr>
+              <tr><td><strong>能源与储备底线</strong></td><td>油电综合续航 &gt; 1,000 km</td><td>母舰低压/高压供电正常，锁定前禁止飞行体起桨</td><td>预留 ≥ 20% 适航应急电量（SOC 告警阈值 25%，强制返航 20%）</td></tr>
+              <tr><td><strong>操作者资质要求</strong></td><td>中国 C 类机动车驾驶证</td><td>完成机载安全联锁确认，周围 5 m 禁入电子围栏清空</td><td>特定轻型/运动类航空器操控资质 + 单杆应急接管培训</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 03 Cross-Domain Safety Standards -->
+      <section class="chapter" id="ch3">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 03</span>
+          <h2>跨域安全标准体系映射与“法规真空带”分析</h2>
+          <div class="ch-sub-en">Mapping Automotive & Aviation Safety Standards and Identifying Regulatory Gaps</div>
+        </div>
+
+        <p>
+          汽车工程与航空工程在安全哲学上存在深刻的结构性差异。汽车安全（ISO 26262）默认车辆在发生故障时可以通过“停车至路边”进入<strong>最小风险状态（MRC, Minimal Risk Condition）</strong>，因而允许较高的单点容错依赖与车规级（AEC-Q100）元器件；而航空器一旦离地便<strong>不存在“空中驻车”选项</strong>，必须保证在任意单点甚至多重故障下具备“继续安全飞行与着陆（CSFL）”能力，其安全指标比汽车严苛 1–2 个数量级。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>安全工程维度</th><th>道路车辆标准体系（母舰适用）</th><th>民用航空 / eVTOL 标准体系（X3-F 适用）</th><th>“陆地航母”跨域冲突与整合难点</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>系统安全过程</strong></td><td>ISO 26262-3/4（HARA、ASIL A–D）</td><td>SAE ARP4754B / ARP4761A（FHA、PSSA、SSA）</td><td>同一套车载 800V 电池/充电系统需同时满足车规与航规隔离</td></tr>
+              <tr><td><strong>灾难性概率上限</strong></td><td>ASIL D：PMHF &lt; 10<sup>-8</sup> / h（单点故障度量 ≥ 99%）</td><td>EASA SC-VTOL 增强类：Catastrophic &lt; 10<sup>-9</sup> / FH（基础类 10<sup>-7</sup>~10<sup>-8</sup>）</td><td>汽车级供应链元器件缺乏 DO-254 追溯文档，直用难以通过审定</td></tr>
+              <tr><td><strong>软硬件开发保证</strong></td><td>ASPICE + ISO 26262-6（软件单元/集成测试）</td><td>RTCA DO-178C（DAL A–D） / DO-254（复杂电子硬件）</td><td>小鹏车端智驾/座舱代码无法直接复用于 DAL-A 级飞控主通道</td></tr>
+              <tr><td><strong>非故障功能不足</strong></td><td>ISO 21448:2022（SOTIF 预期功能安全）</td><td>尚无独立 SOTIF 航空标准，分散于特情试飞与人为因素条款</td><td>视觉对接、单杆模式混淆等跨界场景亟需将 SOTIF 方法引入航空域</td></tr>
+              <tr><td><strong>动力电池热安全</strong></td><td>GB 38031-2025（热扩散 2h 不起火不爆炸）</td><td>RTCA DO-311A / CAAC 电池专用条件（热失控不危及继续着陆）</td><td>飞行体在车舱内充电属于“静态陆行 + 航空电芯”双重管辖灰区</td></tr>
+              <tr><td><strong>信息与网络安全</strong></td><td>ISO/SAE 21434 + UN R155（CSMS）</td><td>RTCA DO-326A / ED-202A（航空适航信息安全过程）</td><td>车-机无线对接链路成为攻击者从汽车娱乐域横向渗透飞控的新跳板</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-danger">
+          <strong>核心发现——“标准真空带”：</strong>在自动分合阶段（域 2），飞行体处于“已脱离航空运行状态、但尚未完成道路固定状态”的中间态。汽车碰撞法规不评估“车尾 650 kg 飞行体托举滑轨在斜坡卡死或误解锁”，民航适航条款传统上也不覆盖“车载全自动机械回收装置与野外高压湿态对接”。若企业未主动制定严于两者的<strong>企标级接口安全规范（Interface Control Safety Document, ICSD）</strong>，该区域极易演变为系统性事故的温床。
+        </div>
+      </section>
+
+      <!-- 04 FHA & HARA -->
+      <section class="chapter" id="ch4">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 04</span>
+          <h2>全任务剖面功能危害分析（FHA）与道路危害评估（HARA）</h2>
+          <div class="ch-sub-en">Cross-Domain Functional Hazard Assessment (ARP4761A) & HARA (ISO 26262)</div>
+        </div>
+
+        <p>
+          依据 SAE ARP4761A（航空功能危害分析）与 ISO 26262-3（道路危害分析与风险评估），本节沿“陆行—分合—起飞悬停—巡航—应急着陆”全任务剖面识别出 <strong>10 项顶层关键功能危害</strong>，并分别赋予其道路 ASIL 等级或航空危害分类（Catastrophic / Hazardous / Major）、定量失效率目标及顶层安全目标（Safety Goals）。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>所属域</th><th>顶层危害事件（Hazard）</th><th>最坏运行后果</th><th>安全等级</th><th>定量安全目标</th><th>顶层安全目标（Safety Goal）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>H-01</strong></td><td>飞行域</td><td>空中推力/姿态完全失控（LOC-I）</td><td>飞行体失控坠地，乘员致命及地面第三者伤亡</td>
+                <td><span class="badge b-cat">Catastrophic / DAL-A</span></td><td>≤ 10<sup>-9</sup> / FH（基础类 10<sup>-7</sup>）</td>
+                <td>SG1：任意单点及对角双发失效后仍能维持姿态可控并安全迫降</td>
+              </tr>
+              <tr>
+                <td><strong>H-02</strong></td><td>飞行域</td><td>碳纤维折叠机臂空中非预期解锁</td><td>机臂瞬间折弯断裂，旋翼击穿座舱并导致整机解体</td>
+                <td><span class="badge b-cat">Catastrophic / DAL-A</span></td><td>≤ 10<sup>-9</sup> / FH</td>
+                <td>SG2：机械自锁 + 独立双传感校验，起飞前未双锁禁止解锁电机</td>
+              </tr>
+              <tr>
+                <td><strong>H-03</strong></td><td>飞行域</td><td>飞行体 800V 电池空中热失控起火</td><td>烟雾涌入座舱、高压母线瘫痪或碳纤维机身烧蚀解体</td>
+                <td><span class="badge b-cat">Catastrophic / DAL-A</span></td><td>≤ 10<sup>-9</sup> / FH</td>
+                <td>SG3：单电芯热失控不蔓延，多包物理隔离确保 ≥ 5 min 迫降动力</td>
+              </tr>
+              <tr>
+                <td><strong>H-04</strong></td><td>过渡域</td><td>分离/回收阶段飞行体从托盘倾覆滑落</td><td>650 kg 机体砸伤周边人员，锂电池包受剧烈撞击起火</td>
+                <td><span class="badge b-haz">ASIL D / Hazardous</span></td><td>≤ 10<sup>-7</sup> / 次操作</td>
+                <td>SG4：坡度超限（&gt;5°）或周边 5 m 检测到行人时硬件联锁停机</td>
+              </tr>
+              <tr>
+                <td><strong>H-05</strong></td><td>过渡域</td><td>800V 车-机自动快充接口带载拔脱/拉弧</td><td>高压电弧烧蚀、触电风险或引燃周围干草/燃油蒸气</td>
+                <td><span class="badge b-haz">ASIL D / Hazardous</span></td><td>≤ 10<sup>-7</sup> / 次插拔</td>
+                <td>SG5：强制 HVIL 先断信号后退主触点，机械锁未释放禁止滑轨移动</td>
+              </tr>
+              <tr>
+                <td><strong>H-06</strong></td><td>陆行域</td><td>行进中后舱锁定失效致飞行体移位/脱出</td><td>高速行驶中飞行体撞击尾门跌落路面，引发连环追尾</td>
+                <td><span class="badge b-cat">ASIL D</span></td><td>PMHF &lt; 10<sup>-8</sup> / h</td>
+                <td>SG6：采用断电自锁式多点机械锁销，锁紧传感器实时反馈至整车 VCU</td>
+              </tr>
+              <tr>
+                <td><strong>H-07</strong></td><td>陆行域</td><td>后舱密闭快充期间电池热失控（行车/驻车）</td><td>高温有毒烟气侵入前排乘员舱，引燃增程器燃油箱</td>
+                <td><span class="badge b-cat">ASIL D</span></td><td>PMHF &lt; 10<sup>-8</sup> / h</td>
+                <td>SG7：乘员舱与机舱间设置防火防烟隔断，触发热报警后自动开启尾门泄压</td>
+              </tr>
+              <tr>
+                <td><strong>H-08</strong></td><td>飞行域</td><td>单杆操纵指令误解析或自动化模式混淆</td><td>飞手误操作撞击障碍物或在降级模式下未能及时接管</td>
+                <td><span class="badge b-haz">Hazardous / DAL-B</span></td><td>≤ 10<sup>-7</sup> / FH</td>
+                <td>SG8：提供强触觉/视觉模式指示，设置不可越权防撞/最低高度包线</td>
+              </tr>
+              <tr>
+                <td><strong>H-09</strong></td><td>飞行域</td><td>导航/定高传感器同时受 GNSS 欺骗或遮挡</td><td>偏航闯入禁飞区、触碰高压线或降落阶段触地过载</td>
+                <td><span class="badge b-haz">Hazardous / DAL-B</span></td><td>≤ 10<sup>-7</sup> / FH</td>
+                <td>SG9：三余度 IMU + 视觉里程计 + 毫米波雷达异构融合与抗欺骗剔除</td>
+              </tr>
+              <tr>
+                <td><strong>H-10</strong></td><td>陆行域</td><td>后轮主动转向或 6×6 扭矩矢量控制单侧异常</td><td>高速变道横摆失控或越野陡坡侧翻</td>
+                <td><span class="badge b-maj">ASIL C/D</span></td><td>PMHF &lt; 10<sup>-8</sup> / h</td>
+                <td>SG10：后轮转向设置故障回正锁止机构，驱动电机双核锁步扭矩监控</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 05 Quantitative Fault Tree Analysis (FTA) -->
+      <section class="chapter" id="ch5">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 05</span>
+          <h2>定量故障树分析（FTA）与共因失效（CCF）敏感性建模</h2>
+          <div class="ch-sub-en">Quantitative Fault Tree Analysis for Loss of Controlled Flight (LOC-I) & Beta-Factor Sensitivity</div>
+        </div>
+
+        <p>
+          为定量检验 X3-F 飞行体宣称的“全域冗余架构”是否能真正满足民航级安全目标，本节选取风险最高的顶事件 <strong>T1：飞行体空中失控坠毁（LOC-I, H-01/H-02）</strong>，按 SAE ARP4761A 方法构建自顶向下的故障树，并采用 <strong>β 因子模型（Beta-Factor Model）</strong>显式引入共因失效（Common Cause Failure, CCF），揭示理论冗余与工程实际可靠性之间的关键落差。
+        </p>
+
+        <!-- SVG 2: Quantitative Fault Tree Diagram -->
+        <div class="figure-box">
+          <svg viewBox="0 0 940 390" xmlns="http://www.w3.org/2000/svg">
+            <rect width="940" height="390" rx="10" fill="var(--svg-bg)" />
+            <text x="470" y="24" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--svg-text)">图 5-1：顶事件 T1（X3-F 空中失控坠毁 LOC-I）定量故障树（FTA）</text>
+
+            <!-- Top Event -->
+            <rect x="315" y="42" width="310" height="44" rx="6" fill="#b91c1c" />
+            <text x="470" y="61" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">T1：飞行体空中失控坠毁（LOC-I）</text>
+            <text x="470" y="78" text-anchor="middle" font-size="10.5" fill="#fee2e2">目标值 ≤ 1.0×10⁻⁷ ~ 1.0×10⁻⁹ / FH</text>
+
+            <!-- Top OR Gate -->
+            <line x1="470" y1="86" x2="470" y2="106" stroke="#475569" stroke-width="2" />
+            <polygon points="452,106 488,106 480,130 460,130" fill="#fef3c7" stroke="#b45309" stroke-width="1.8" />
+            <text x="470" y="122" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">OR</text>
+
+            <!-- Horizontal Bus -->
+            <line x1="125" y1="146" x2="815" y2="146" stroke="#475569" stroke-width="2" />
+            <line x1="470" y1="130" x2="470" y2="146" stroke="#475569" stroke-width="2" />
+            <line x1="125" y1="146" x2="125" y2="168" stroke="#475569" stroke-width="2" />
+            <line x1="355" y1="146" x2="355" y2="168" stroke="#475569" stroke-width="2" />
+            <line x1="585" y1="146" x2="585" y2="168" stroke="#475569" stroke-width="2" />
+            <line x1="815" y1="146" x2="815" y2="168" stroke="#475569" stroke-width="2" />
+
+            <!-- Intermediate Event G1 -->
+            <rect x="25" y="168" width="200" height="46" rx="6" fill="var(--svg-card)" stroke="#1d4ed8" stroke-width="1.8" />
+            <text x="125" y="187" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-text)">G1：三余度飞控完全丧失</text>
+            <text x="125" y="204" text-anchor="middle" font-size="10" fill="#1d4ed8">P(G1) ≈ 5.1×10⁻⁸ / FH</text>
+
+            <!-- Intermediate Event G2 -->
+            <rect x="255" y="168" width="200" height="46" rx="6" fill="var(--svg-card)" stroke="#047857" stroke-width="1.8" />
+            <text x="355" y="187" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-text)">G2：推力不可重构失效</text>
+            <text x="355" y="204" text-anchor="middle" font-size="10" fill="#047857">P(G2) ≈ 3.8×10⁻⁸ / FH</text>
+
+            <!-- Intermediate Event G3 -->
+            <rect x="485" y="168" width="200" height="46" rx="6" fill="var(--svg-card)" stroke="#b45309" stroke-width="1.8" />
+            <text x="585" y="187" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-text)">G3：全机高压供电瘫痪</text>
+            <text x="585" y="204" text-anchor="middle" font-size="10" fill="#b45309">P(G3) ≈ 2.4×10⁻⁸ / FH</text>
+
+            <!-- Intermediate Event G4 -->
+            <rect x="715" y="168" width="200" height="46" rx="6" fill="var(--svg-card)" stroke="#dc2626" stroke-width="1.8" />
+            <text x="815" y="187" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-text)">G4：折叠机臂空中解锁</text>
+            <text x="815" y="204" text-anchor="middle" font-size="10" fill="#dc2626">P(G4) ≈ 1.5×10⁻⁸ / FH</text>
+
+            <!-- Sub-gates & Basic Events -->
+            <!-- Under G1 (OR: Independent 3-ch AND + CCF) -->
+            <line x1="125" y1="214" x2="125" y2="232" stroke="#475569" stroke-width="1.6" />
+            <polygon points="110,232 140,232 134,250 116,250" fill="#fef3c7" stroke="#b45309" stroke-width="1.4" />
+            <text x="125" y="244" text-anchor="middle" font-size="9" font-weight="700" fill="#92400e">OR</text>
+            <line x1="72" y1="264" x2="178" y2="264" stroke="#475569" stroke-width="1.5" />
+            <line x1="125" y1="250" x2="125" y2="264" stroke="#475569" stroke-width="1.5" />
+            <line x1="72" y1="264" x2="72" y2="282" stroke="#475569" stroke-width="1.5" />
+            <line x1="178" y1="264" x2="178" y2="282" stroke="#475569" stroke-width="1.5" />
+            <circle cx="72" cy="316" r="34" fill="var(--svg-card)" stroke="#1d4ed8" stroke-width="1.4" />
+            <text x="72" y="311" text-anchor="middle" font-size="9" font-weight="700" fill="var(--svg-text)">X1: 3通道独立</text>
+            <text x="72" y="325" text-anchor="middle" font-size="8.5" fill="var(--svg-muted)">λ³≈10⁻¹²</text>
+            <circle cx="178" cy="316" r="34" fill="rgba(185,28,28,0.1)" stroke="#dc2626" stroke-width="1.6" />
+            <text x="178" y="311" text-anchor="middle" font-size="9" font-weight="700" fill="#b91c1c">X2: 飞控CCF</text>
+            <text x="178" y="325" text-anchor="middle" font-size="8.5" fill="#b91c1c">βλ≈5×10⁻⁸</text>
+
+            <!-- Under G2 (AND: Adjacent 2 Rotors Fail / 3 Rotors Fail) -->
+            <line x1="355" y1="214" x2="355" y2="232" stroke="#475569" stroke-width="1.6" />
+            <path d="M 340,250 L 340,238 A 15,12 0 0,1 370,238 L 370,250 Z" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.4" />
+            <text x="355" y="246" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1d4ed8">2/6</text>
+            <line x1="302" y1="264" x2="408" y2="264" stroke="#475569" stroke-width="1.5" />
+            <line x1="355" y1="250" x2="355" y2="264" stroke="#475569" stroke-width="1.5" />
+            <line x1="302" y1="264" x2="302" y2="282" stroke="#475569" stroke-width="1.5" />
+            <line x1="408" y1="264" x2="408" y2="282" stroke="#475569" stroke-width="1.5" />
+            <circle cx="302" cy="316" r="34" fill="var(--svg-card)" stroke="#047857" stroke-width="1.4" />
+            <text x="302" y="311" text-anchor="middle" font-size="9" font-weight="700" fill="var(--svg-text)">X3: 相邻双发</text>
+            <text x="302" y="325" text-anchor="middle" font-size="8.5" fill="var(--svg-muted)">3.6×10⁻⁸</text>
+            <circle cx="408" cy="316" r="34" fill="var(--svg-card)" stroke="#047857" stroke-width="1.4" />
+            <text x="408" y="311" text-anchor="middle" font-size="9" font-weight="700" fill="var(--svg-text)">X4: 鸟击/断桨</text>
+            <text x="408" y="325" text-anchor="middle" font-size="8.5" fill="var(--svg-muted)">2.0×10⁻⁹</text>
+
+            <!-- Under G3 (AND: Multi-Pack Isolation Fails + Bus Short) -->
+            <line x1="585" y1="214" x2="585" y2="232" stroke="#475569" stroke-width="1.6" />
+            <polygon points="570,232 600,232 594,250 576,250" fill="#fef3c7" stroke="#b45309" stroke-width="1.4" />
+            <text x="585" y="244" text-anchor="middle" font-size="9" font-weight="700" fill="#92400e">OR</text>
+            <line x1="532" y1="264" x2="638" y2="264" stroke="#475569" stroke-width="1.5" />
+            <line x1="585" y1="250" x2="585" y2="264" stroke="#475569" stroke-width="1.5" />
+            <line x1="532" y1="264" x2="532" y2="282" stroke="#475569" stroke-width="1.5" />
+            <line x1="638" y1="264" x2="638" y2="282" stroke="#475569" stroke-width="1.5" />
+            <circle cx="532" cy="316" r="34" fill="var(--svg-card)" stroke="#b45309" stroke-width="1.4" />
+            <text x="532" y="311" text-anchor="middle" font-size="9" font-weight="700" fill="var(--svg-text)">X5: 双包同失</text>
+            <text x="532" y="325" text-anchor="middle" font-size="8.5" fill="var(--svg-muted)">4.0×10⁻⁹</text>
+            <circle cx="638" cy="316" r="34" fill="rgba(185,28,28,0.1)" stroke="#dc2626" stroke-width="1.6" />
+            <text x="638" y="311" text-anchor="middle" font-size="9" font-weight="700" fill="#b91c1c">X6: 母线未隔离</text>
+            <text x="638" y="325" text-anchor="middle" font-size="8.5" fill="#b91c1c">2.0×10⁻⁸</text>
+
+            <!-- Under G4 (AND: Mech Lock Fail AND Sensor False OK) -->
+            <line x1="815" y1="214" x2="815" y2="232" stroke="#475569" stroke-width="1.6" />
+            <path d="M 800,250 L 800,238 A 15,12 0 0,1 830,238 L 830,250 Z" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.4" />
+            <text x="815" y="246" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1d4ed8">AND</text>
+            <line x1="762" y1="264" x2="868" y2="264" stroke="#475569" stroke-width="1.5" />
+            <line x1="815" y1="250" x2="815" y2="264" stroke="#475569" stroke-width="1.5" />
+            <line x1="762" y1="264" x2="762" y2="282" stroke="#475569" stroke-width="1.5" />
+            <line x1="868" y1="264" x2="868" y2="282" stroke="#475569" stroke-width="1.5" />
+            <circle cx="762" cy="316" r="34" fill="var(--svg-card)" stroke="#dc2626" stroke-width="1.4" />
+            <text x="762" y="311" text-anchor="middle" font-size="9" font-weight="700" fill="var(--svg-text)">X7: 机械锁疲劳</text>
+            <text x="762" y="325" text-anchor="middle" font-size="8.5" fill="var(--svg-muted)">3.0×10⁻⁵</text>
+            <circle cx="868" cy="316" r="34" fill="var(--svg-card)" stroke="#dc2626" stroke-width="1.4" />
+            <text x="868" y="311" text-anchor="middle" font-size="9" font-weight="700" fill="var(--svg-text)">X8: 校验漏检</text>
+            <text x="868" y="325" text-anchor="middle" font-size="8.5" fill="var(--svg-muted)">5.0×10⁻⁴</text>
+
+            <text x="470" y="376" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-muted)">一阶敏感割集：{X2 飞控共因失效}、{X6 母线隔离失败} —— 合计贡献顶事件风险的 55% 以上</text>
+          </svg>
+          <div class="fig-cap">图 5-1：X3-F 飞行体空中失控坠毁（LOC-I）定量故障树与关键最小割集分布</div>
+        </div>
+
+        <h3>5.1 最小割集与定量可靠度推导</h3>
+        <p>
+          假设单通道飞控计算机硬件失效率为 $\lambda_{\text{FCC}} = 1.0 \times 10^{-4}\text{ / FH}$，单套推进单元（电机+SiC 电调）失效率为 $\lambda_{\text{prop}} = 8.0 \times 10^{-5}\text{ / FH}$，单次典型飞行任务时长 $T = 0.5\text{ h}$。若采用三余度表决架构但未做到彻底异构，令共因因子 $\beta = 5 \times 10^{-4}$（高异构度航空级目标），则三余度飞控总失效概率为：
+        </p>
+        <div class="formula">
+          P(G1) ≈ [ (1 − β)·λ<sub>FCC</sub>·T ]<sup>3</sup> + β·λ<sub>FCC</sub> = (5×10<sup>-5</sup>)<sup>3</sup> + (5×10<sup>-4</sup>)(1×10<sup>-4</sup>) ≈ 1.25×10<sup>-13</sup> + 5.0×10<sup>-8</sup> ≈ 5.0×10<sup>-8</sup> / FH
+          <small>【工程核心结论】三通道独立随机同时失效的概率低至 10<sup>-13</sup> 量级（可忽略），真正决定系统能否达到 10<sup>-9</sup> / FH 适航目标的并非“堆砌几套冗余硬件”，而是能否通过<strong>异构处理器架构（如锁步 ARM + FPGA 备份）、异构开发团队软件与物理分离布线</strong>将共因因子 β 压缩至 10<sup>-5</sup> 以下！</small>
+        </div>
+
+        <p>
+          合并四个顶层分支（$P(T1) \approx P(G1)+P(G2)+P(G3)+P(G4) \approx 1.28 \times 10^{-7}\text{ / FH}$），可见在默认基准参数下，系统可逼近轻型/基础类 eVTOL（$10^{-7}\text{ / FH}$）门槛，但距离 EASA 商业载客增强类（$10^{-9}\text{ / FH}$）仍有约两个数量级的优化空间，尤其必须在<strong>飞控异构防共因</strong>与<strong>机臂双重机械机械限位</strong>上持续加码。
+        </p>
+
+        <!-- Chart 1: CCF Beta Sensitivity -->
+        <div class="chart-box">
+          <canvas id="ftaChart"></canvas>
+        </div>
+      </section>
+
+      <!-- 06 Subsystem DFMEA -->
+      <section class="chapter" id="ch6">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 06</span>
+          <h2>关键子系统设计失效模式与影响分析（DFMEA）</h2>
+          <div class="ch-sub-en">Design Failure Mode and Effects Analysis Across 8 Critical Subsystems</div>
+        </div>
+
+        <p>
+          本节自底向上针对“陆地航母”区别于传统汽车与传统直升机的 8 个高风险核心组件开展 DFMEA 分析，从严重度（S，1–10）、发生度（O，1–10）与探测度（D，1–10）计算风险优先数 $\text{RPN} = S \times O \times D$，并评估采取专项安全工程缓解措施后的残余 RPN。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>子系统 / 关键件</th><th>典型潜在失效模式</th><th>系统级影响</th><th>S</th><th>O</th><th>D</th><th>原 RPN</th><th>工程缓解与探测措施</th><th>降险 RPN</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>折叠机臂锁止机构</strong></td><td>锁销磨损/泥沙卡滞致假锁止</td><td>起飞后气动载荷拉脱机臂，灾难性解体</td><td>10</td><td>4</td><td>6</td><td><span class="badge b-cat">240</span></td>
+                <td>双套独立霍尔+微动开关校验，过死点机械自锁，起飞前自动扭矩拉拔自检</td><td><span class="badge b-ok">40</span></td>
+              </tr>
+              <tr>
+                <td><strong>800V 航空电池包</strong></td><td>5C 高倍率快充/放电析锂内短路</td><td>热失控起火并向邻包或母舰蔓延</td><td>10</td><td>4</td><td>5</td><td><span class="badge b-cat">200</span></td>
+                <td>陶瓷隔膜+气凝胶防火墙、双面液冷、BMS 微短路内阻算法预警、定向泄压</td><td><span class="badge b-ok">50</span></td>
+              </tr>
+              <tr>
+                <td><strong>车-机高压自动插头</strong></td><td>野外潮湿/粉尘入侵致插针拉弧或绝缘跌落</td><td>充电中断、接插件烧熔甚至触电</td><td>9</td><td>5</td><td>5</td><td><span class="badge b-cat">225</span></td>
+                <td>IP6K9K 防尘盖自动开闭、HVIL 联锁先通后断、每次插拔前自动吹扫与绝缘检测</td><td><span class="badge b-ok">45</span></td>
+              </tr>
+              <tr>
+                <td><strong>8自由度自动分合滑轨</strong></td><td>非平整地面偏载致丝杠卡死或液压泄压</td><td>飞行体半悬停卡滞或倾覆损坏</td><td>9</td><td>5</td><td>4</td><td><span class="badge b-haz">180</span></td>
+                <td>空气悬架主动调平 + 倾角超限闭锁 + 机械防坠棘爪 + 手动应急摇柄释放</td><td><span class="badge b-ok">45</span></td>
+              </tr>
+              <tr>
+                <td><strong>六旋翼 SiC 电调/电机</strong></td><td>IGBT/SiC 桥臂直通短路致单发停转</td><td>偏航力矩失衡，若引发母线拉低将致全机失电</td><td>9</td><td>4</td><td>4</td><td><span class="badge b-haz">144</span></td>
+                <td>独立固态断路器（SSPC）毫秒级切除故障支路，飞控自动切入 5 轴/4 轴容错分配</td><td><span class="badge b-ok">36</span></td>
+              </tr>
+              <tr>
+                <td><strong>碳纤维旋翼桨叶</strong></td><td>越野运输微振疲劳或起降砂石击伤分层</td><td>高速旋转断桨、剧烈不平衡振动</td><td>10</td><td>3</td><td>6</td><td><span class="badge b-haz">180</span></td>
+                <td>前缘镍钴合金防蚀包边、机身六轴振动频谱在线监测（HUMS）提前报警</td><td><span class="badge b-ok">40</span></td>
+              </tr>
+              <tr>
+                <td><strong>单杆操纵总成</strong></td><td>电位计/霍尔传感器漂移输出虚假俯仰指令</td><td>飞行体非指令性大角度前冲撞障</td><td>8</td><td>4</td><td>4</td><td><span class="badge b-haz">128</span></td>
+                <td>三通道异构霍尔传感器表决 + 死区保护 + 超限力反馈告警</td><td><span class="badge b-ok">32</span></td>
+              </tr>
+              <tr>
+                <td><strong>母舰 6×6 后轮转向</strong></td><td>执行器卡滞在最大转角位置</td><td>高速公路行驶横摆侧翻</td><td>9</td><td>3</td><td>4</td><td><span class="badge b-maj">108</span></td>
+                <td>车速 &gt; 60 km/h 限制转角幅值，故障触发机械弹簧自动回中锁止</td><td><span class="badge b-ok">27</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Chart 2: DFMEA RPN Comparison -->
+        <div class="chart-box">
+          <canvas id="dfmeaChart"></canvas>
+        </div>
+      </section>
+
+      <!-- 07 STPA Analysis -->
+      <section class="chapter" id="ch7">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 07</span>
+          <h2>系统理论过程分析（STPA）：面向分合交互与单杆飞控</h2>
+          <div class="ch-sub-en">Systems-Theoretic Process Analysis: Control Structure, Unsafe Control Actions & Loss Scenarios</div>
+        </div>
+
+        <p>
+          传统的 FTA 与 FMEA 基于“失效链（Reliability Theory）”假设，擅长分析零部件随机故障，但难以捕捉现代软件定义载运工具中最危险的一类事故——<strong>所有硬件均正常运作，但因控制器间状态模型不一致、指令时序错乱或人机交互误解而引发的系统级损失</strong>。为此，本节引入麻省理工学院 Nancy Leveson 教授提出的 <strong>STPA（系统理论过程分析）</strong>，将安全重构为动态控制问题，重点剖析“自动分合过渡”与“单杆飞行控制”两大闭环。
+        </p>
+
+        <!-- SVG 3: STPA Safety Control Structure -->
+        <div class="figure-box">
+          <svg viewBox="0 0 940 340" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrDown" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8" />
+              </marker>
+              <marker id="arrUp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#047857" />
+              </marker>
+            </defs>
+            <rect width="940" height="340" rx="10" fill="var(--svg-bg)" />
+            <text x="470" y="24" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--svg-text)">图 7-1：“陆地航母”跨域 STPA 层次化安全控制结构图</text>
+
+            <!-- Level 1: Human Operator & Cloud UTM -->
+            <rect x="275" y="42" width="390" height="52" rx="8" fill="#0f294a" />
+            <text x="470" y="64" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">人类操作者（驾驶员 / 单杆飞手） &amp; 低空 UTM 监管平台</text>
+            <text x="470" y="83" text-anchor="middle" font-size="10.5" fill="#cbd5e1">心理模型：当前构型状态、风场边界、电量裕度、自动/手动模式认知</text>
+
+            <!-- Control & Feedback L1 <-> L2 -->
+            <line x1="360" y1="94" x2="230" y2="146" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrDown)" />
+            <text x="235" y="122" font-size="10" font-weight="700" fill="#1d4ed8">CA1: 触发一键分合/锁车</text>
+            <line x1="270" y1="146" x2="400" y2="94" stroke="#047857" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrUp)" />
+            <text x="355" y="132" font-size="9.5" fill="#047857">FB1: 坡度/净空/锁止状态</text>
+
+            <line x1="580" y1="94" x2="710" y2="146" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrDown)" />
+            <text x="652" y="122" font-size="10" font-weight="700" fill="#1d4ed8">CA2: 单杆速度/模式指令</text>
+            <line x1="670" y1="146" x2="540" y2="94" stroke="#047857" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrUp)" />
+            <text x="530" y="132" font-size="9.5" fill="#047857">FB2: HUD 姿态/告警/包线</text>
+
+            <!-- Level 2: Two Domain Controllers -->
+            <rect x="42" y="150" width="370" height="62" rx="8" fill="var(--svg-card)" stroke="#1d4ed8" stroke-width="2" />
+            <text x="227" y="173" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">母舰整车域控（VCU）与自动分合控制器</text>
+            <text x="227" y="193" text-anchor="middle" font-size="10.5" fill="var(--svg-muted)">过程模型：悬架高度、8自由度滑轨位置、HVIL 联锁、UWB 对准误差</text>
+
+            <rect x="528" y="150" width="370" height="62" rx="8" fill="var(--svg-card)" stroke="#047857" stroke-width="2" />
+            <text x="713" y="173" text-anchor="middle" font-size="12" font-weight="700" fill="#047857">X3-F 三余度飞控计算机（FCC）与 BMS</text>
+            <text x="713" y="193" text-anchor="middle" font-size="10.5" fill="var(--svg-muted)">过程模型：6 机臂锁紧位姿、旋翼健康度、风扰估计、SOC/电芯温升</text>
+
+            <!-- Horizontal Coordination Channel -->
+            <line x1="412" y1="174" x2="526" y2="174" stroke="#dc2626" stroke-width="2" marker-end="url(#arrDown)" />
+            <line x1="528" y1="192" x2="414" y2="192" stroke="#dc2626" stroke-width="2" marker-end="url(#arrUp)" />
+            <text x="470" y="166" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b91c1c">车-机协同握手</text>
+            <text x="470" y="208" text-anchor="middle" font-size="9" fill="#b91c1c">CAN/UWB/高压联锁</text>
+
+            <!-- Control & Feedback L2 <-> L3 -->
+            <line x1="180" y1="212" x2="180" y2="262" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrDown)" />
+            <text x="108" y="242" font-size="9.5" fill="#1d4ed8">CA3: 尾门/滑轨/充断</text>
+            <line x1="274" y1="262" x2="274" y2="212" stroke="#047857" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrUp)" />
+            <text x="282" y="242" font-size="9.5" fill="#047857">FB3: 电流/力矩/视觉</text>
+
+            <line x1="666" y1="212" x2="666" y2="262" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrDown)" />
+            <text x="580" y="242" font-size="9.5" fill="#1d4ed8">CA4: 6旋翼PWM/折臂</text>
+            <line x1="760" y1="262" x2="760" y2="212" stroke="#047857" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrUp)" />
+            <text x="768" y="242" font-size="9.5" fill="#047857">FB4: IMU/转速/锁销</text>
+
+            <!-- Level 3: Controlled Physical Process -->
+            <rect x="42" y="264" width="856" height="54" rx="8" fill="var(--svg-card)" stroke="#475569" stroke-width="2" />
+            <text x="470" y="286" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-text)">受控物理过程：母舰底盘、8 自由度机械臂、800V 高压插头、X3-F 旋翼气动体</text>
+            <text x="470" y="305" text-anchor="middle" font-size="10.5" fill="#b45309">外部扰动注入：非平整地面沉降 · 低空阵风切变 · 鸟击/高压线 · 电磁干扰（HIRF）· 人员误入作业区</text>
+          </svg>
+          <div class="fig-cap">图 7-1：“陆地航母”车-机协同控制与单杆飞行的 STPA 层次化安全控制结构</div>
+        </div>
+
+        <h3>7.1 不安全控制行为（UCA）识别矩阵</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>控制行为（CA）</th><th>未提供（Not Providing）</th><th>提供导致危险（Providing Causes Hazard）</th><th>时机过早/过晚/乱序</th><th>过早停止或持续过长</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>CA1：执行高压断开与滑轨伸出</strong></td>
+                <td>热失控初期未触发紧急卸出/泄压，火势引燃母舰</td>
+                <td>母舰驻车于 &gt;5° 软泥坡或有行人站立车尾时强行推出飞行体（→ H-04）</td>
+                <td>高压直流接触器尚未完全切断电流时提前拔出快充枪导致拉弧（→ H-05）</td>
+                <td>滑轨伸出未达下死点即提前释放锁定销，造成飞行体悬空跌落</td>
+              </tr>
+              <tr>
+                <td><strong>CA2：机臂展开锁止与电机解锁</strong></td>
+                <td>遭遇地面突发风险需紧急升空规避时无法解锁</td>
+                <td>6 机臂中存在任一机械锁未完全到位时下发旋翼解锁指令（→ H-02）</td>
+                <td>母舰尚未完全驶离净空区（&lt; 6 m）时过早起桨，下洗流碰撞车尾</td>
+                <td>回收折叠阶段机臂折叠中途因传感器抖动误判完成而强行推入机舱</td>
+              </tr>
+              <tr>
+                <td><strong>CA3：单杆模式切换（自动 ↔ 手动）</strong></td>
+                <td>自动避障失效或感知降级时未及时将控制权交还飞手</td>
+                <td>低空悬停紧邻障碍物时意外切换至无包线保护的纯姿态模式（→ H-08）</td>
+                <td>飞手尚未握持操纵杆且推杆处于非中立位时过早移交手动权限，引发瞬时俯仰跳变</td>
+                <td>自动返航持续过长忽略突发强逆风，耗尽 20% 应急储备电量</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>7.2 典型 STPA 损失场景（Loss Scenario）剖析</h3>
+        <div class="callout">
+          <strong>损失场景 LS-01（无硬件故障的协同错乱）：</strong>野外营地回收飞行体时，因草地遮挡激光标靶且阳光直射导致母舰后视摄像头误判对接居中；同时车-机无线握手存在 350 ms 通信抖动，母舰控制器基于滞后的位姿模型启动托盘抬升，导致碳纤维起落架单侧受偏心剪力压裂。表面上所有零部件均未损坏，但微裂纹将在下一次着陆冲击中引发结构断裂。<strong>安全约束：</strong>对接托举必须引入<strong>接触力/伺服电流包络监控</strong>，任意自由度阻力超过额定值 15% 立即无条件停机回退，而非单纯依赖视觉位姿反馈。
+        </div>
+      </section>
+
+      <!-- 08 SOTIF & HMI -->
+      <section class="chapter" id="ch8">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 08</span>
+          <h2>预期功能安全（SOTIF / ISO 21448）与人机交互边界</h2>
+          <div class="ch-sub-en">Safety of the Intended Functionality: Triggering Conditions, Edge Scenarios & Human Factors</div>
+        </div>
+
+        <p>
+          即便所有硬件达到零随机失效、软件完全符合需求规范，系统仍可能因为<strong>规范不足、感知算法局限或操作者可预见的误用</strong>而落入 ISO 21448 定义的“已知不安全（Area 2）”与“未知不安全（Area 3）”场景。对于面向非专业个人消费者的“陆地航母”，SOTIF 风险主要集中在五大触发条件（Triggering Conditions）：
+        </p>
+
+        <div class="two-col">
+          <div class="card">
+            <h4>1. 低空涡环状态（VRS）与地面效应耦合</h4>
+            <p>新手飞手在垂直降落时若长时间满杆下拉导致下降率超过旋翼诱导速度的 0.7 倍，六旋翼易陷入<strong>涡环状态（Vortex Ring State）</strong>，造成升力骤降与剧烈抖振。SOTIF 措施：飞控内环必须根据空速自适应限幅最大垂直下降率（如低前飞速时严格限制 $V_z \le 2.5\text{ m/s}$）。</p>
+          </div>
+          <div class="card">
+            <h4>2. 单杆操纵诱发的“模式混淆”与过度信任</h4>
+            <p>“5 分钟上手”意味着大量用户缺乏航空气象与能量管理常识，极易将飞行体当作大型无人机随意贴近水面、树梢或悬崖飞行。当低空微下击暴流超出姿态包线时，用户可能本能反向猛打操纵杆加剧失稳。必须实施<strong>不可关闭的防撞/离地高度保护</strong>与直观语音/触觉越界告警。</p>
+          </div>
+          <div class="card">
+            <h4>3. 非合作低空细微障碍物（高压线/拉索）漏检</h4>
+            <p>野外营地与山谷普遍存在细径高压输电线、索道钢缆与风筝线，其雷达散射截面积（RCS）极小且在复杂植被背景下视觉对比度极低，是低空载人多旋翼的“头号隐形杀手”。需融合<strong>77GHz 4D 毫米波雷达 + 固态激光雷达 + 高精低空电力线障碍物图层</strong>实现三重预警。</p>
+          </div>
+          <div class="card">
+            <h4>4. 复杂自然表面下的下视定高与对接退化</h4>
+            <p>在平静水面、夜间无纹理雪地、强反光沙地或高密草丛上方降落时，视觉光流（VIO）与超声波/毫米波测高易发生多路径漂移，导致触地瞬间垂直速度过大（硬着陆）或自动回收倒车对准失败。必须要求母舰顶部布置<strong>主动编码红外信标 + UWB 差分基站</strong>消除自然背景依赖。</p>
+          </div>
+        </div>
+
+        <div class="callout callout-ok">
+          <strong>SOTIF 场景收敛路径（从 Area 3 向 Area 1 转化）：</strong>借鉴自动驾驶百万公里影子模式，应建立“飞行营地数字孪生仿真库（风场 CFD + 传感器物理级渲染）+ 实车边缘工况测试矩阵（斜坡湿泥分合、强逆光悬停、阵风切变注入）”，通过闭环 OTA 持续收缩未知不安全区域（Area 3）占比。
+        </div>
+      </section>
+
+      <!-- 09 800V HV & Battery Thermal Safety -->
+      <section class="chapter" id="ch9">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 09</span>
+          <h2>800V 航空电池热安全与车-机高压对接专项分析</h2>
+          <div class="ch-sub-en">Thermal Runaway Propagation Mitigation, RTCA DO-311A Compliance & HV Automated Docking</div>
+        </div>
+
+        <p>
+          “陆地航母”的核心卖点之一是母舰为飞行体提供 800V 直流超充（30%→80% 仅需 18 分钟），同时飞行体在满载起飞与悬停时需承受 <strong>4C–6C 级持续高倍率放电</strong>。高能量密度（~260–285 Wh/kg）、高倍率充放电与航空极度严苛的减重约束构成了一组尖锐的电化学安全矛盾。更为特殊的是，飞行体充电过程发生在<strong>母舰半封闭金属/复材后舱内部</strong>，且母舰自身还搭载增程器燃油箱与车端大容量电池包，形成罕见的<strong>“双高压电池 + 燃油箱”多能源共存空间</strong>。
+        </p>
+
+        <!-- SVG 4: HV Docking Interlock & Thermal Safety Architecture -->
+        <div class="figure-box">
+          <svg viewBox="0 0 940 280" xmlns="http://www.w3.org/2000/svg">
+            <rect width="940" height="280" rx="10" fill="var(--svg-bg)" />
+            <text x="470" y="24" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--svg-text)">图 9-1：800V 车-机高压自动对接联锁（HVIL）与多包隔离热安全拓扑</text>
+
+            <!-- Left: Mother Vehicle HV & Fuel -->
+            <rect x="24" y="48" width="256" height="206" rx="10" fill="var(--svg-card)" stroke="#1d4ed8" stroke-width="2" />
+            <text x="152" y="72" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">陆行母舰能源与防火隔离区</text>
+            <rect x="40" y="88" width="224" height="44" rx="6" fill="rgba(29,78,216,0.08)" stroke="#93c5fd" />
+            <text x="152" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">母舰 800V 电池 + SiC 双向 DC/DC</text>
+            <text x="152" y="124" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">绝缘监测 IMD（&gt;500 Ω/V）+ 主动泄放</text>
+            <rect x="40" y="144" width="224" height="42" rx="6" fill="rgba(180,83,9,0.1)" stroke="#fcd34d" />
+            <text x="152" y="164" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">增程器与燃油箱（物理隔离）</text>
+            <text x="152" y="179" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">底部装甲防护 + 防火墙阻隔后舱热源</text>
+            <rect x="40" y="198" width="224" height="42" rx="6" fill="rgba(4,120,87,0.1)" stroke="#6ee7b7" />
+            <text x="152" y="217" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">后舱烟雾/CO/H₂ 传感器阵列</text>
+            <text x="152" y="232" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">热失控触发：断电 → 自动开尾门泄压</text>
+
+            <!-- Center: Automated HV Docking Interface -->
+            <rect x="318" y="64" width="268" height="174" rx="10" fill="rgba(185,28,28,0.06)" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4" />
+            <text x="452" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">自动高压快插安全联锁序列</text>
+            <text x="334" y="114" font-size="10.5" fill="var(--svg-text)">Step 1：机械导向锥到位锁紧（PE 地线先通）</text>
+            <text x="334" y="136" font-size="10.5" fill="var(--svg-text)">Step 2：IP6K9K 密封圈压紧 + 高压绝缘自检</text>
+            <text x="334" y="158" font-size="10.5" fill="var(--svg-text)">Step 3：HVIL 闭环确认 → 闭合预充与主继电器</text>
+            <text x="334" y="180" font-size="10.5" fill="var(--svg-text)">Step 4：拔脱前强制降流至 0 A，HVIL 先断</text>
+            <text x="334" y="204" font-size="10.5" font-weight="700" fill="#b91c1c">严禁：带载插拔、单点接触粘连下移出滑轨</text>
+            <text x="334" y="224" font-size="10" fill="var(--svg-muted)">配备独立熔断器（Pyrofuse）应对短路拉弧</text>
+
+            <!-- Connecting Lines -->
+            <line x1="280" y1="110" x2="318" y2="110" stroke="#1d4ed8" stroke-width="2.5" />
+            <line x1="586" y1="110" x2="624" y2="110" stroke="#047857" stroke-width="2.5" />
+            <line x1="280" y1="215" x2="318" y2="215" stroke="#047857" stroke-width="1.8" stroke-dasharray="4,3" />
+            <line x1="586" y1="215" x2="624" y2="215" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4,3" />
+
+            <!-- Right: Aircraft X3-F Multi-Pack Battery -->
+            <rect x="624" y="48" width="292" height="206" rx="10" fill="var(--svg-card)" stroke="#047857" stroke-width="2" />
+            <text x="770" y="72" text-anchor="middle" font-size="12" font-weight="700" fill="#047857">X3-F 航空多包隔离能源架构（DO-311A）</text>
+            <rect x="642" y="88" width="120" height="58" rx="6" fill="rgba(4,120,87,0.1)" stroke="#34d399" />
+            <text x="702" y="110" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">独立电池组 A</text>
+            <text x="702" y="128" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">供 M1 / M3 / M5</text>
+            <rect x="778" y="88" width="120" height="58" rx="6" fill="rgba(4,120,87,0.1)" stroke="#34d399" />
+            <text x="838" y="110" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">独立电池组 B</text>
+            <text x="838" y="128" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">供 M2 / M4 / M6</text>
+            <rect x="642" y="158" width="256" height="82" rx="6" fill="var(--surface-alt)" stroke="var(--svg-stroke)" />
+            <text x="654" y="178" font-size="10.5" font-weight="700" fill="var(--svg-text)">航空级热失控四道防线：</text>
+            <text x="654" y="196" font-size="10" fill="var(--svg-muted)">1. 电芯间纳米气凝胶 + 云母隔热阻燃屏障</text>
+            <text x="654" y="213" font-size="10" fill="var(--svg-muted)">2. 向下/向后定向防爆阀，远离乘员舱进风口</text>
+            <text x="654" y="230" font-size="10" fill="var(--svg-muted)">3. 单组故障自动熔断隔离，余组保障 ≥5 min 迫降</text>
+          </svg>
+          <div class="fig-cap">图 9-1：“陆地航母”800V 车-机高压自动联锁（HVIL）与飞行体多包隔离热安全拓扑</div>
+        </div>
+
+        <h3>9.1 满足 RTCA DO-311A 与 GB 38031 的关键设计校核</h3>
+        <ul>
+          <li><strong>热失控无蔓延（No Thermal Propagation）的极端挑战：</strong>在 DO-311A 审定中，要求人为针刺/加热诱发单个电芯热失控后，电池包不得产生穿透壳体的明火，不得向相邻电芯蔓延，且有毒气体不得进入座舱。由于 X3-F 的电池包位于双座座舱后下方，必须在座舱与电池仓之间构建<strong>耐火 ≥ 15 分钟的钛合金/陶瓷纤维复合防火隔板</strong>。</li>
+          <li><strong>野外充电状态下的应急联动机制：</strong>当母舰在高速行驶或地下车库停放期间为舱内飞行体快充时，BMS 一旦监测到单体电压突降、温度上升率 $\mathrm{d}T/\mathrm{d}t &gt; 2^\circ\text{C/s}$ 或气压传感器异常，必须立即在 100 ms 内切断车-机高压接触器、向座舱发出最高级声光撤离警报，并在车速降为零后自动解锁后尾门向外定向排烟泄压，防止密闭空间可燃气体积聚引发爆燃。</li>
+        </ul>
+      </section>
+
+      <!-- 10 Cybersecurity & HIRF/Lightning -->
+      <section class="chapter" id="ch10">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 10</span>
+          <h2>信息安全（TARA）与复杂电磁环境（HIRF / 雷电）防护</h2>
+          <div class="ch-sub-en">Threat Analysis & Risk Assessment (ISO/SAE 21434 & DO-326A) and CFRP Electromagnetic Protection</div>
+        </div>
+
+        <p>
+          “陆地航母”深度融合了智能网联汽车（车联网、手机 APP 遥控分合、OTA 升级）与低空航空器（飞控总线、GNSS 导航、UTM 低空通信），其网络攻击面显著大于传统通航飞机。同时，X3-F 大量采用碳纤维复合材料（CFRP），其电导率比传统铝合金蒙皮低约 <strong>1,000 倍</strong>，在雷击与高强度辐射场（HIRF）下的电磁屏蔽效能天生薄弱，必须进行专项安全加固。
+        </p>
+
+        <h3>10.1 跨域信息安全威胁分析与风险评估（TARA）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>攻击资产 / 接口</th><th>典型攻击路径（STRIDE）</th><th>潜在物理安全后果</th><th>风险等级</th><th>纵深防御安全控制措施</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>车-机无线对接链路</strong></td><td>中间人重放/伪造 UWB 或 Wi-Fi 握手帧</td><td>诱发自动分合机构在非对准状态误动作或行车误解锁</td><td><span class="badge b-cat">高（Critical）</span></td><td>双向证书认证（mTLS）+ 硬件安全模块（HSM）动态滚动码 + 物理硬线联锁二次确认</td></tr>
+              <tr><td><strong>飞行体 GNSS 接收机</strong></td><td>地面便携式 SDR 设备发送高功率 GNSS 欺骗信号</td><td>诱导自主巡航偏离航线撞山或误入禁飞区</td><td><span class="badge b-cat">高（Critical）</span></td><td>多星座双频抗欺骗天线 + IMU/气压/视觉残差交叉校验，异常立即切出 GNSS</td></tr>
+              <tr><td><strong>座舱信息娱乐域（IVI）</strong></td><td>通过车机蓝牙/4G/USB 漏洞提权渗透至飞控 CAN 总线</td><td>空中篡改飞控参数、强制停桨或屏蔽告警</td><td><span class="badge b-cat">极高（Critical）</span></td><td>物理网关单向光耦/防火墙隔离（航空安全域严禁接收来自娱乐域的写入指令）</td></tr>
+              <tr><td><strong>云端 OTA 固件升级</strong></td><td>供应链投毒或升级包中断致飞控变砖/版本不一致</td><td>三余度飞控通道软件失配引发共因失效</td><td><span class="badge b-haz">中高（High）</span></td><td>强制地面静止锁车状态方可刷写 + 双分区 A/B 回滚 + 航空数字签名校验</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>10.2 CFRP 碳纤维机身的雷电分区与 HIRF 防护</h3>
+        <ul>
+          <li><strong>雷电直接效应防护（SAE ARP5412/5414）：</strong>碳纤维复合材料受雷击时极易因焦耳热发生树脂基体气化分层甚至烧穿。必须在 X3-F 旋翼桨叶、机臂外表面及座舱顶部铺设<strong>扩展铜箔（ECF）或金属化防雷网</strong>，形成连续低阻抗法拉第笼，将高达 200 kA 的峰值雷电流安全导离油电舱与乘员舱。</li>
+          <li><strong>高强度辐射场（HIRF，DO-160G Section 20）防护：</strong>针对飞行营地周边可能存在的基站、广播塔与雷达站强射频辐射，DAL-A 级飞控计算机与六套电调通信线束必须采用<strong>双层编织屏蔽线缆 + 360° 屏蔽端接</strong>，并在模拟 200 V/m 以上场强环境下完成全机级电磁兼容（EMC）混响室测试。</li>
+        </ul>
+      </section>
+
+      <!-- 11 Airworthiness & V&V Matrix -->
+      <section class="chapter" id="ch11">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 11</span>
+          <h2>CAAC 适航审定路径、安全验证矩阵与残余风险治理</h2>
+          <div class="ch-sub-en">Airworthiness Certification Roadmap, V-Model V&V Matrix, and ALARP Governance</div>
+        </div>
+
+        <p>
+          截至 2026 年 11 月，X3-F 飞行体型号合格证（TC）审定仍处于实质性符合性验证阶段。由于分体式飞行汽车既需取得工信部道路机动车辆产品公告（母舰），又需取得中国民航局（CAAC）的 <strong>TC（型号合格证）、PC（生产许可证）与 AC（单机适航证）</strong>，其安全验证工作量实质上是汽车与航空两个 V 模型开发流程的叠加。
+        </p>
+
+        <!-- Chart 3: Safety Maturity & Evidence Completeness Radar -->
+        <div class="chart-box">
+          <canvas id="maturityRadar"></canvas>
+        </div>
+
+        <h3>11.1 安全符合性验证矩阵（映射 CAAC 符合性方法 MC0–MC9）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>核心安全目标 / 审定科目</th><th>对应验证方法（MC）</th><th>关键试验/仿真科目</th><th>当前公开证据成熟度</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>单发及对角双发失效迫降</strong></td><td>MC2（分析）+ MC6（飞行试验）</td><td>实机空中主动切断两台对角电机，验证姿态超调与落地过载</td><td><span class="badge b-ok">已公开原型演示（待局方目击）</span></td></tr>
+              <tr><td><strong>三余度飞控 DAL-A 符合性</strong></td><td>MC1（说明）+ MC4（铁鸟试验）</td><td>100% MC/DC 代码覆盖率 + 铁鸟台架万小时故障注入测试</td><td><span class="badge b-maj">审定进行中（未公开完整报告）</span></td></tr>
+              <tr><td><strong>航空电池热失控无蔓延</strong></td><td>MC4（实验室试验）+ MC8（仿真）</td><td>DO-311A 针刺/过充诱发单电芯热失控，验证 30 min 无蔓延与毒气隔绝</td><td><span class="badge b-haz">核心攻关项（适航最大卡点之一）</span></td></tr>
+              <tr><td><strong>折叠机臂万次疲劳与静力</strong></td><td>MC4（结构静力/疲劳试验）</td><td>1.5 倍限制载荷静力破坏 + 越野随机振动谱叠加折臂疲劳寿命验证</td><td><span class="badge b-maj">试验验证中（需覆盖陆行振动谱）</span></td></tr>
+              <tr><td><strong>自动分合全工况鲁棒性</strong></td><td>企业专项试验 + ISO 21448 验证</td><td>5° 坡道、8 m/s 侧风、雨雾泥沙环境下连续 1,000 次自动分合零卡滞</td><td><span class="badge b-haz">仅展示平整场地演示（边缘工况待证）</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>11.2 ALARP 残余风险治理（面向大众交付的运行防线）</h3>
+        <p>
+          对于无法在物理层面彻底消除的残余风险（如极端微下击暴流、不可预见的鸟击或用户主观违规），必须遵循 <strong>ALARP（合理可行最低）</strong>原则，构建“硬件—软件—生态”三层运行约束：
+        </p>
+        <ol>
+          <li><strong>强制起飞前数字签派（Digital Pre-Flight Dispatch）：</strong>每次飞行前自动联动气象 API、低空空域电子围栏与整机健康诊断（HUMS），若检测到雷暴预警、风速超限、机臂锁销微磨损或电芯压差超标，系统自动锁定起桨权限。</li>
+          <li><strong>营地化准入与分级解锁机制：</strong>新交付用户前 10 小时飞行默认锁定在签约合作飞行营地的低空安全包线内（限高 50 m、限速 30 km/h），完成考核并累积安全小时数后逐步解锁更高包线。</li>
+          <li><strong>黑匣子（轻型飞行数据记录器）与持续适航监控：</strong>每台 X3-F 配备耐坠毁飞行数据记录器，并在每次回收对接充电时自动将振动谱、电池衰减曲线与故障码同步至云端持续适航中心，实现预测性维护（PHM）。</li>
+        </ol>
+      </section>
+
+      <!-- 12 Conclusions, Recommendations & References -->
+      <section class="chapter" id="ch12">
+        <div class="ch-head">
+          <span class="ch-num">CHAPTER 12</span>
+          <h2>综合安全评估结论、工程改进路线与参考文献</h2>
+          <div class="ch-sub-en">Overall Safety Verdict, Prioritized Engineering Recommendations & References</div>
+        </div>
+
+        <h3>12.1 综合安全分级判定</h3>
+        <div class="callout">
+          <ul>
+            <li><strong>架构层（高评价）：</strong>分体式架构是当前电池比能量与法规体系下<strong>最具安全合理性的工程折衷</strong>，彻底避免了让重型汽车底盘承受航空载荷或让脆弱航空壳体承担公路碰撞的灾难性妥协。</li>
+            <li><strong>工程实现层（审慎有条件通过）：</strong>核心风险并未消失，而是转移并高度浓缩至<strong>“自动分合过渡接口”、“三余度飞控共因隔离”</strong>以及<strong>“800V 车-机密闭快充热安全”</strong>三大焦点，仍需公开大规模边缘工况与疲劳寿命验证数据。</li>
+            <li><strong>商业运行层（强生态依赖）：</strong>面向非专业个人消费者的安全性不能仅靠飞机本身，必须依赖<strong>飞行营地空域网 + 强制数字签派 + 不可越权包线保护</strong>构成的社会技术系统（Socio-Technical System）共同兜底。</li>
+          </ul>
+        </div>
+
+        <h3>12.2 优先工程安全改进建议路线图</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>优先级与周期</th><th>针对薄弱环节</th><th>具体可落地工程改进建议</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="badge b-cat">P0 · 量产前必须闭环</span></td><td>飞控共因与机臂锁止</td><td>完成三余度飞控异构硬件/软件认证，将 β 因子压降至 &lt; 10<sup>-4</sup>；机臂锁增加物理可视机械指示窗与起飞前自动微推力拉拔自检。</td></tr>
+              <tr><td><span class="badge b-cat">P0 · 量产前必须闭环</span></td><td>后舱快充热安全与 HVIL</td><td>在母舰后舱增设独立定向排烟通道与一键强制卸出/灭火联动；车-机快充插头引入接触温度实时监测与热成像异常熔断。</td></tr>
+              <tr><td><span class="badge b-haz">P1 · 首批交付同步落地</span></td><td>非平整路面分合与 SOTIF</td><td>在 8 自由度滑轨引入伺服力矩/阻力实时包络停机算法，并向首批用户公开明确的“场地坡度/风速/泥沙”红线清单与自动闭锁逻辑。</td></tr>
+              <tr><td><span class="badge b-maj">P2 · 迭代换代持续演进</span></td><td>能量密度与整机兜底</td><td>下一代引入半固态/全固态高安全航空电芯（本征阻燃），并探索超低空快速开伞系统（&lt; 50 m 有效开伞）作为最终被动生还防线。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>12.3 参考文献（References）</h3>
+        <ol class="ref-list">
+          <li>[1] SAE International. <em>ARP4761A: Guidelines for Conducting the Safety Assessment Process on Civil Aircraft, Systems, and Equipment</em>. Warrendale, PA, 2023.</li>
+          <li>[2] SAE International. <em>ARP4754B: Guidelines for Development of Civil Aircraft and Systems</em>. Warrendale, PA, 2023.</li>
+          <li>[3] ISO. <em>ISO 26262:2018 Road Vehicles — Functional Safety (Parts 1–12)</em>. International Organization for Standardization, Geneva, 2018.</li>
+          <li>[4] ISO. <em>ISO 21448:2022 Road Vehicles — Safety of the Intended Functionality (SOTIF)</em>. International Organization for Standardization, Geneva, 2022.</li>
+          <li>[5] ISO / SAE. <em>ISO/SAE 21434:2021 Road Vehicles — Cybersecurity Engineering</em>. Geneva, 2021.</li>
+          <li>[6] European Union Aviation Safety Agency (EASA). <em>Special Condition for Small-Category VTOL Aircraft (SC-VTOL-01) & Means of Compliance (MOC SC-VTOL)</em>. Cologne, 2019–2024.</li>
+          <li>[7] 中国民用航空局（CAAC）. <em>民用航空产品和零部件合格审定规定（CCAR-21-R5）及电动垂直起降航空器专用条件指南</em>. 北京, 2024–2026.</li>
+          <li>[8] RTCA Inc. <em>DO-178C: Software Considerations in Airborne Systems and Equipment Certification</em> &amp; <em>DO-254: Design Assurance Guidance for Airborne Electronic Hardware</em>. Washington, DC.</li>
+          <li>[9] RTCA Inc. <em>DO-311A: Minimum Operational Performance Standards for Rechargeable Lithium Batteries and Battery Systems</em>. Washington, DC, 2017.</li>
+          <li>[10] RTCA Inc. <em>DO-326A / EUROCAE ED-202A: Airworthiness Security Process Specification</em>. 2014.</li>
+          <li>[11] 中华人民共和国工业和信息化部. <em>GB 38031-2025 电动汽车用动力蓄电池安全要求</em>. 北京, 2025.</li>
+          <li>[12] Leveson, N. G., &amp; Thomas, J. P. <em>STPA Handbook</em>. MIT Partnership for Systems Approaches to Safety and Security (PSASS), Cambridge, MA, 2018.</li>
+          <li>[13] SAE International. <em>ARP5412B / ARP5414B: Aircraft Lightning Environment and Related Test Waveforms / Aircraft Lightning Zoning</em>.</li>
+          <li>[14] 张玉新（吉林大学自动驾驶安全联合实验室）. <em>The Flying Tesla Roadster：技术可行性、应用场景与市场可行性（飞行汽车技术基础 · 案例 01）</em>. lab.autozyx.com, 2026-11-17.</li>
+          <li>[15] XPENG AEROHT（小鹏汇天）. <em>“陆地航母”分体式飞行汽车公开技术披露、珠海航展实飞演示与 X3-F 型号合格证受理公告</em>. 广州, 2024–2026.</li>
+          <li>[16] Sun, S., et al. <em>Fault-Tolerant Control of Hexacopter/Multirotor eVTOL Under Single and Dual Actuator Failures Using Incremental Nonlinear Dynamic Inversion (INDI)</em>. IEEE Transactions on Aerospace and Electronic Systems, 2022.</li>
+        </ol>
+      </section>
+
+      <footer class="doc-footer">
+        《飞行汽车技术基础》课程作业-2 · 全方位系统安全工程深度分析报告 · GitHub Pages 单文件静态部署版（v1.0 · 2026-11-26）
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // 1. Author Local Editing Persistence
+    const authorEl = document.getElementById("authorField");
+    const saved = localStorage.getItem("lac_safety_author");
+    if (saved) authorEl.textContent = saved;
+    authorEl.addEventListener("input", () => localStorage.setItem("lac_safety_author", authorEl.textContent.trim()));
+
+    // 2. Mobile Sidebar Drawer
+    const sidebar = document.getElementById("sidebar");
+    document.getElementById("mobileMenuBtn").addEventListener("click", () => sidebar.classList.toggle("open"));
+    document.querySelectorAll(".toc-nav a").forEach(a => a.addEventListener("click", () => sidebar.classList.remove("open")));
+
+    // 3. Scroll Progress & Active TOC Highlight
+    const bar = document.getElementById("progress-bar");
+    const chapters = document.querySelectorAll("section.chapter");
+    const navLinks = document.querySelectorAll(".toc-nav a");
+
+    window.addEventListener("scroll", () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = h > 0 ? `${(window.scrollY / h) * 100}%` : "0%";
+    });
+
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          navLinks.forEach(l => l.classList.remove("active"));
+          const target = document.querySelector(`.toc-nav a[href="#${e.target.id}"]`);
+          if (target) target.classList.add("active");
+        }
+      });
+    }, { rootMargin: "-18% 0px -68% 0px" });
+    chapters.forEach(c => obs.observe(c));
+
+    // 4. Charts Rendering & Theme Toggle
+    let c1, c2, c3;
+    function themePalette() {
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      return {
+        text: dark ? "#e2e8f0" : "#0f172a",
+        muted: dark ? "#94a3b8" : "#475569",
+        grid: dark ? "rgba(148,163,184,0.16)" : "rgba(15,23,42,0.08)"
+      };
+    }
+
+    function renderCharts() {
+      const p = themePalette();
+      [c1, c2, c3].forEach(ch => ch && ch.destroy());
+
+      // Chart 1: CCF Beta Factor Sensitivity (Log scale via -log10 exponent display)
+      c1 = new Chart(document.getElementById("ftaChart"), {
+        type: "line",
+        data: {
+          labels: ["β = 10⁻⁵ (极致异构)", "β = 10⁻⁴", "β = 5×10⁻⁴ (当前基线)", "β = 10⁻³", "β = 5×10⁻³", "β = 10⁻² (同构风险)"],
+          datasets: [
+            {
+              label: "三余度飞控总失效率 P(G1) [×10⁻⁸ / FH]",
+              data: [0.1, 1.0, 5.0, 10.0, 50.0, 100.0],
+              borderColor: "#dc2626",
+              backgroundColor: "rgba(220,38,38,0.14)",
+              fill: true,
+              tension: 0.25,
+              borderWidth: 2.5
+            },
+            {
+              label: "基础类适航上限参考线 (10×10⁻⁸ = 10⁻⁷ / FH)",
+              data: [10, 10, 10, 10, 10, 10],
+              borderColor: "#047857",
+              borderDash: [6, 5],
+              borderWidth: 2,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: { display: true, text: "图 5-2：共因失效因子 β 对三余度飞控实际失效率的主导影响（数量级敏感性分析）", color: p.text, font: { size: 13.5 } },
+            legend: { labels: { color: p.text } }
+          },
+          scales: {
+            x: { ticks: { color: p.text }, grid: { display: false } },
+            y: { title: { display: true, text: "失效率（×10⁻⁸ / FH）", color: p.muted }, ticks: { color: p.muted }, grid: { color: p.grid } }
+          }
+        }
+      });
+
+      // Chart 2: DFMEA RPN Before vs After Mitigation
+      c2 = new Chart(document.getElementById("dfmeaChart"), {
+        type: "bar",
+        data: {
+          labels: ["折叠机臂锁止", "车-机高压快插", "800V航空电池", "自动分合滑轨", "碳纤维桨叶", "SiC电调/电机", "单杆霍尔传感", "6×6后轮转向"],
+          datasets: [
+            { label: "缓解前原始 RPN", data: [240, 225, 200, 180, 180, 144, 128, 108], backgroundColor: "rgba(185, 28, 28, 0.78)", borderRadius: 4 },
+            { label: "实施工程措施后残余 RPN", data: [40, 45, 50, 45, 40, 36, 32, 27], backgroundColor: "rgba(4, 120, 87, 0.82)", borderRadius: 4 }
+          ]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: { display: true, text: "图 6-1：八大高危子系统 DFMEA 风险优先数（RPN）工程降险效果对比", color: p.text, font: { size: 13.5 } },
+            legend: { labels: { color: p.text } }
+          },
+          scales: {
+            x: { max: 260, title: { display: true, text: "风险优先数 RPN = S × O × D", color: p.muted }, ticks: { color: p.muted }, grid: { color: p.grid } },
+            y: { ticks: { color: p.text }, grid: { display: false } }
+          }
+        }
+      });
+
+      // Chart 3: Safety Maturity & Evidence Radar
+      c3 = new Chart(document.getElementById("maturityRadar"), {
+        type: "radar",
+        data: {
+          labels: ["六旋翼容错飞控", "800V 热失控隔离", "分合过渡域鲁棒性", "SOTIF 边缘与HMI", "信息安全/HIRF", "CAAC 适航证据链"],
+          datasets: [
+            {
+              label: "当前公开证据支撑度（10分制）",
+              data: [8.0, 6.2, 6.5, 6.0, 5.8, 6.4],
+              backgroundColor: "rgba(29, 78, 216, 0.22)",
+              borderColor: "#1d4ed8",
+              pointBackgroundColor: "#1d4ed8",
+              borderWidth: 2
+            },
+            {
+              label: "面向个人大规模交付安全基线",
+              data: [9.5, 9.5, 9.0, 8.8, 8.8, 9.5],
+              backgroundColor: "rgba(4, 120, 87, 0.08)",
+              borderColor: "#047857",
+              borderDash: [5, 5],
+              pointBackgroundColor: "#047857",
+              borderWidth: 1.8
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: { display: true, text: "图 11-1：“陆地航母”六维安全证据完备度与规模商业交付基线差距评估", color: p.text, font: { size: 13.5 } },
+            legend: { labels: { color: p.text } }
+          },
+          scales: {
+            r: {
+              min: 0, max: 10,
+              grid: { color: p.grid }, angleLines: { color: p.grid },
+              pointLabels: { color: p.text, font: { size: 11.5 } },
+              ticks: { color: p.muted, backdropColor: "transparent", stepSize: 2 }
+            }
+          }
+        }
+      });
+    }
+
+    renderCharts();
+
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      themeBtn.textContent = next === "dark" ? "☀️ 浅色" : "🌙 深色";
+      renderCharts();
+    });
+  </script>
+</body>
+</html>
